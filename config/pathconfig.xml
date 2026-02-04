@@ -1,0 +1,7 @@
+<PathConfig>
+  <!-- Default configuration for path separators -->
+  <!-- Format: <drive letter="C" separator="\" omit="0" virtualPath=""/> -->
+  <!-- separator: \ or / -->
+  <!-- omit: 0 (show drive) or 1 (hide drive) -->
+  <!-- virtualPath: path to use when drive is hidden -->
+</PathConfig>

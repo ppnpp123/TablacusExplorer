@@ -1,0 +1,22 @@
+<label><input type="checkbox" id="XP">XP<i> </i>Style</label><br>
+<br>
+<label>Width</label><br>
+<input type="text" name="Width" size="10">
+<input type="button" value="Auto" onclick="document.F.Width.value=''"><br>
+<br>
+<hr>
+<label><b>Path Display Settings:</b></label><br>
+<br>
+<label>Drives using Forward Slash (e.g. C,D,J)</label><br>
+<input type="text" name="SlashDrives" size="20" placeholder="J,C"><br>
+<br>
+<label>Omit Drive Letter (e.g. J)</label><br>
+<input type="text" name="OmitDrive" size="2" maxlength="1" placeholder="J"><br>
+<br>
+<label>Virtual Root Prefix (e.g. /)</label><br>
+<input type="text" name="VirtualRoot" size="10" placeholder="/"><br>
+<br>
+<small>
+    * <b>Slash Drives:</b> Drive letters listed here will use "/" as separator. Others use "\".<br>
+    * <b>Drive Omission:</b> The specified drive will use the Virtual Root prefix instead of "X:\".
+</small>

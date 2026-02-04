@@ -1,0 +1,235 @@
+<label><b>Path Configuration - Drive Settings:</b></label><br><br>
+
+<div id="PathConfigContainer">
+</div>
+
+<br>
+<button id="PathConfigApply">Apply Changes</button>
+<button id="PathConfigReset">Reset All</button>
+
+<br><br>
+<small>
+	<b>Usage:</b><br>
+	* <b>Separator:</b> Choose / or \ for path display<br>
+	* <b>Omit Drive:</b> Hide drive letter in address bar<br>
+	* <b>Virtual Path:</b> Path to use when drive is hidden (e.g., /home for J:\home)
+</small>
+
+<script>
+	// Required function for the options dialog - called when user clicks OK
+	// Keep it simple to avoid errors
+	TEOk = function () {
+		// Do nothing - settings are saved via Apply button
+		return;
+	};
+
+	// Optional function to check if there are unsaved changes
+	IsChanged = function () {
+		return false;
+	};
+
+	(async function () {
+		try {
+			var container = document.getElementById("PathConfigContainer");
+			if (!container) return;
+
+			// Get configuration from XML file
+			var pathConfig = {};
+			try {
+				var xml = "";
+
+				// Try to read from XML file
+				try {
+					if (typeof te !== 'undefined' && te.Data && te.Data.DataFolder) {
+						var configPath = BuildPath(te.Data.DataFolder, "config\\pathconfig.xml");
+						var xmlText = await ReadTextFile(configPath);
+						if (xmlText) {
+							var match = xmlText.match(/<PathConfig>([\s\S]*?)<\/PathConfig>/);
+							if (match) {
+								xml = match[1];
+							}
+						}
+					}
+				} catch (e1) {
+					// File read failed
+				}
+
+				// Also try from te.Data
+				if (!xml && typeof te !== 'undefined' && te.Data && te.Data.PathConfig) {
+					xml = te.Data.PathConfig;
+				}
+
+				if (xml) {
+					var driveMatches = xml.match(/drive\s+letter="([A-Za-z])"[^>]*\/>/g);
+					if (driveMatches) {
+						for (var i = 0; i < driveMatches.length; i++) {
+							var match = driveMatches[i];
+							var letter = match.match(/letter="([A-Za-z])"/);
+							var separator = match.match(/separator="([^"]*)"/);
+							var omit = match.match(/omit="([01])"/);
+							var vpath = match.match(/virtualPath="([^"]*)"/);
+
+							if (letter) {
+								var drive = letter[1].toUpperCase();
+								pathConfig[drive] = {
+									separator: separator ? separator[1] : "\\",
+									omit: omit ? omit[1] === "1" : false,
+									virtualPath: vpath ? vpath[1] : ""
+								};
+							}
+						}
+					}
+				}
+			} catch (e) {
+				// Ignore errors
+			}
+
+			// Helper function to get config for a drive
+			function GetDriveConfig(driveLetter) {
+				var drive = driveLetter.toUpperCase();
+				if (!pathConfig[drive]) {
+					pathConfig[drive] = { separator: "\\", omit: false, virtualPath: "" };
+				}
+				return pathConfig[drive];
+			}
+
+			// Get drives (A-Z)
+			var drives = [];
+			for (var i = 65; i <= 90; i++) {
+				drives.push(String.fromCharCode(i));
+			}
+
+			// Build table HTML
+			var html = '<table style="width:100%">';
+			html += '<tr><th>Drive</th><th>Separator</th><th>Omit Drive</th><th>Virtual Path</th><th>Action</th></tr>';
+
+			for (var i = 0; i < drives.length; i++) {
+				var driveLetter = drives[i];
+				var cfg = GetDriveConfig(driveLetter);
+
+				html += '<tr>';
+				html += '<td><b>' + driveLetter + ':</b></td>';
+				html += '<td><select id="sep_' + driveLetter + '" style="width:120px">';
+				html += '<option value="\\"';
+				html += (cfg.separator === "\\" ? ' selected' : '');
+				html += '>\\ (Backslash)</option>';
+				html += '<option value="/"';
+				html += (cfg.separator === "/" ? ' selected' : '');
+				html += '>/ (Forward Slash)</option>';
+				html += '</select></td>';
+				html += '<td style="text-align:center"><input type="checkbox" id="omit_' + driveLetter + '"';
+				html += (cfg.omit ? ' checked' : '');
+				html += '></td>';
+				html += '<td><input type="text" id="virt_' + driveLetter + '" value="';
+				html += (cfg.virtualPath || "");
+				html += '" placeholder="/home/pxh" style="width:280px"></td>';
+				html += '<td><button type="button" id="reset_' + driveLetter + '">Reset</button></td>';
+				html += '</tr>';
+			}
+
+			html += '</table>';
+			container.innerHTML = html;
+
+			// Save configuration to XML
+			function SavePathConfig() {
+				var xml = "";
+				for (var drive in pathConfig) {
+					if (pathConfig.hasOwnProperty(drive)) {
+						var cfg = pathConfig[drive];
+						if (cfg.separator !== "\\" || cfg.omit || cfg.virtualPath) {
+							xml += '<drive letter="' + drive + '" separator="' + cfg.separator + '" omit="' + (cfg.omit ? '1' : '0') + '"';
+							if (cfg.virtualPath) {
+								xml += ' virtualPath="' + cfg.virtualPath + '"';
+							}
+							xml += '/>';
+						}
+					}
+				}
+				return xml;
+			}
+
+			// Bind Apply button
+			var btnApply = document.getElementById("PathConfigApply");
+			if (btnApply) {
+				btnApply.onclick = async function () {
+					try {
+						for (var i = 0; i < drives.length; i++) {
+							var d = drives[i];
+							var cfg = GetDriveConfig(d);
+							cfg.separator = document.getElementById("sep_" + d).value;
+							cfg.omit = document.getElementById("omit_" + d).checked;
+							cfg.virtualPath = document.getElementById("virt_" + d).value;
+						}
+
+						var xmlStr = SavePathConfig();
+
+						// Create XML document
+						var xmlDoc = null;
+						if (window.DOMParser) {
+							xmlDoc = new DOMParser().parseFromString('<PathConfig>' + xmlStr + '</PathConfig>', 'text/xml');
+						} else if (window.ActiveXObject) {
+							xmlDoc = new ActiveXObject('Microsoft.XMLDOM');
+							xmlDoc.async = false;
+							xmlDoc.loadXML('<PathConfig>' + xmlStr + '</PathConfig>');
+						}
+
+						if (xmlDoc) {
+							// Save to XML file
+							if (typeof SaveXmlExUI === 'function') {
+								await SaveXmlExUI("pathconfig.xml", xmlDoc);
+							}
+						}
+
+						alert("配置已保存！\n\n请按 F5 刷新或导航到其他文件夹以应用更改。");
+					} catch (e) {
+						alert("Error saving configuration: " + e.message);
+						if (window.console && console.log) {
+							console.log("Save error: ", e);
+						}
+					}
+				};
+			}
+
+			// Bind Reset All button
+			var btnReset = document.getElementById("PathConfigReset");
+			if (btnReset) {
+				btnReset.onclick = function () {
+					if (!confirm("Reset all to default?")) return;
+
+					for (var i = 0; i < drives.length; i++) {
+						var d = drives[i];
+						var cfg = GetDriveConfig(d);
+						cfg.separator = "\\";
+						cfg.omit = false;
+						cfg.virtualPath = "";
+
+						document.getElementById("sep_" + d).value = "\\";
+						document.getElementById("omit_" + d).checked = false;
+						document.getElementById("virt_" + d).value = "";
+					}
+				};
+			}
+
+			// Bind individual reset buttons
+			for (var i = 0; i < drives.length; i++) {
+				(function (d) {
+					var btn = document.getElementById("reset_" + d);
+					if (btn) {
+						btn.onclick = function () {
+							var cfg = GetDriveConfig(d);
+							cfg.separator = "\\";
+							cfg.omit = false;
+							cfg.virtualPath = "";
+
+							document.getElementById("sep_" + d).value = "\\";
+							document.getElementById("omit_" + d).checked = false;
+							document.getElementById("virt_" + d).value = "";
+						};
+					}
+				})(drives[i]);
+			}
+		} catch (e) {
+			// Ignore initialization errors
+		}
+	})();
+</script>

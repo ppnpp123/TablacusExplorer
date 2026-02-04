@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TablacusExplorer>
+  <General>
+    <Version>1.0.0</Version>
+    <MinVersion>26.1.29</MinVersion>
+    <pubDate>Sun, 02 Feb 2025 00:00:00 GMT</pubDate>
+    <Options>None</Options>
+    <Level>2</Level>
+    <Creator>Gaku / Modified for Path Config</Creator>
+    <URL>https://tablacus.github.io/TablacusExplorerAddons/</URL>
+    <License>MIT License</License>
+  </General>
+  <en>
+    <Name>Path Configuration</Name>
+    <Description>Configure path separators and drive letter omission for each drive</Description>
+  </en>
+  <zh>
+    <Name>路径配置</Name>
+    <Description>配置路径分隔符和驱动器盘符省略</Description>
+  </zh>
+</TablacusExplorer>
